@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phone Details Checker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body
+    class="bg-zinc-950 text-zinc-100 font-sans antialiased min-h-screen pb-14 selection:bg-indigo-500/30 selection:text-indigo-200"
+  >
+    <!-- Top Navigation / Header -->
+    <header
+      class="sticky top-0 z-20 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80"
+    >
+      <div
+        class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0"
+          >
+            <!-- Smartphone Icon -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1
+              class="text-base sm:text-lg font-bold tracking-tight text-zinc-100 leading-tight truncate"
+            >
+              Device Inspector
+            </h1>
+            <p
+              class="text-xs text-zinc-400 font-medium truncate"
+              id="last-updated"
+            >
+              Scanning device...
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="refresh-btn"
+            type="button"
+            aria-label="Refresh device details"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-zinc-200 bg-zinc-900 border border-zinc-800 rounded-xl hover:bg-zinc-800 active:scale-95 transition-all"
+          >
+            <svg
+              id="refresh-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4 text-zinc-400 transition-transform duration-500"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button
+            id="copy-btn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-500 active:scale-95 transition-all shadow-sm shadow-indigo-950/50"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path
+                d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+              />
+            </svg>
+            <span>Copy All</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+      <!-- Compact Webhook Status Banner -->
+      <section
+        id="webhook-banner"
+        class="rounded-2xl border border-zinc-800 bg-zinc-900/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span
+            id="webhook-dot"
+            class="w-2.5 h-2.5 rounded-full bg-zinc-500 shrink-0"
+          ></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span
+                class="text-xs font-semibold uppercase tracking-wider text-zinc-400"
+                >Webhook</span
+              >
+              <span
+                id="webhook-status-text"
+                class="text-xs sm:text-sm font-medium text-zinc-200 truncate"
+                >Checking configuration...</span
+              >
+            </div>
+          </div>
+        </div>
+        <button
+          id="resend-btn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-200 bg-zinc-800 border border-zinc-700/80 rounded-xl hover:bg-zinc-700 active:scale-95 transition-all self-start sm:self-center shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m22 2-7 20-4-9-9-4Z" />
+            <path d="M22 2 11 13" />
+          </svg>
+          <span>Resend</span>
+        </button>
+      </section>
+
+      <!-- Quick Summary Banner -->
+      <section
+        class="relative overflow-hidden bg-gradient-to-br from-indigo-600/20 via-zinc-900 to-violet-600/20 border border-indigo-500/25 rounded-2xl p-5 shadow-lg shadow-black/20"
+      >
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 mb-2"
+            >
+              <span
+                class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+              ></span>
+              Live Browser Diagnostics
+            </span>
+            <h2
+              id="summary-device"
+              class="text-xl sm:text-2xl font-bold tracking-tight text-white"
+            >
+              Detecting Device...
+            </h2>
+            <p id="summary-sub" class="text-sm text-zinc-400 mt-0.5">
+              Gathering hardware and display metrics
+            </p>
+          </div>
+          <div
+            class="flex items-center gap-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 self-start sm:self-center"
+          >
+            <div class="text-center px-2">
+              <div id="quick-cores" class="text-lg font-bold text-white">
+                --
+              </div>
+              <div class="text-[11px] uppercase tracking-wider text-zinc-400">
+                Cores
+              </div>
+            </div>
+            <div class="w-px h-8 bg-zinc-800"></div>
+            <div class="text-center px-2">
+              <div id="quick-ram" class="text-lg font-bold text-white">--</div>
+              <div class="text-[11px] uppercase tracking-wider text-zinc-400">
+                RAM
+              </div>
+            </div>
+            <div class="w-px h-8 bg-zinc-800"></div>
+            <div class="text-center px-2">
+              <div id="quick-dpr" class="text-lg font-bold text-white">--</div>
+              <div class="text-[11px] uppercase tracking-wider text-zinc-400">
+                DPR
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- 1. System & Browser Card -->
+        <section
+          class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 shadow-sm overflow-hidden md:col-span-2"
+        >
+          <div
+            class="px-5 py-4 border-b border-zinc-800/80 flex items-center gap-3"
+          >
+            <div
+              class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/25 text-sky-400 flex items-center justify-center shrink-0"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                <path d="M2 12h20" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-zinc-100">
+                System &amp; Browser
+              </h3>
+              <p class="text-xs text-zinc-400">
+                OS, platform, timezone, and browser capabilities
+              </p>
+            </div>
+          </div>
+          <div
+            class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+            id="section-system"
+          >
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+        <!-- 2. Hardware Card -->
+        <section
+          class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 shadow-sm overflow-hidden"
+        >
+          <div
+            class="px-5 py-4 border-b border-zinc-800/80 flex items-center gap-3"
+          >
+            <div
+              class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/25 text-violet-400 flex items-center justify-center shrink-0"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect width="16" height="16" x="4" y="4" rx="2" />
+                <rect width="6" height="6" x="9" y="9" rx="1" />
+                <path d="M15 2v2" />
+                <path d="M15 20v2" />
+                <path d="M2 15h2" />
+                <path d="M2 9h2" />
+                <path d="M20 15h2" />
+                <path d="M20 9h2" />
+                <path d="M9 2v2" />
+                <path d="M9 20v2" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-zinc-100">Hardware</h3>
+              <p class="text-xs text-zinc-400">
+                CPU, memory, WebGL GPU &amp; touch
+              </p>
+            </div>
+          </div>
+          <div class="p-5 space-y-3" id="section-hardware">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+        <!-- 3. Display Card -->
+        <section
+          class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 shadow-sm overflow-hidden"
+        >
+          <div
+            class="px-5 py-4 border-b border-zinc-800/80 flex items-center gap-3"
+          >
+            <div
+              class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/25 text-amber-400 flex items-center justify-center shrink-0"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect width="20" height="14" x="2" y="3" rx="2" />
+                <line x1="8" x2="16" y1="21" y2="21" />
+                <line x1="12" x2="12" y1="17" y2="21" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-zinc-100">Display</h3>
+              <p class="text-xs text-zinc-400">
+                Screen metrics &amp; orientation
+              </p>
+            </div>
+          </div>
+          <div class="p-5 space-y-3" id="section-display">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+        <!-- 4. Battery Card -->
+        <section
+          class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 shadow-sm overflow-hidden"
+        >
+          <div
+            class="px-5 py-4 border-b border-zinc-800/80 flex items-center gap-3"
+          >
+            <div
+              class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center shrink-0"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />
+                <line x1="22" x2="22" y1="11" y2="13" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-zinc-100">Battery</h3>
+              <p class="text-xs text-zinc-400">
+                Power level &amp; charging state
+              </p>
+            </div>
+          </div>
+          <div class="p-5 space-y-3" id="section-battery">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+        <!-- 5. Network Card -->
+        <section
+          class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 shadow-sm overflow-hidden"
+        >
+          <div
+            class="px-5 py-4 border-b border-zinc-800/80 flex items-center gap-3"
+          >
+            <div
+              class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 text-cyan-400 flex items-center justify-center shrink-0"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                <line x1="12" x2="12.01" y1="20" y2="20" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-zinc-100">Network</h3>
+              <p class="text-xs text-zinc-400">
+                Connection type, speed &amp; latency
+              </p>
+            </div>
+          </div>
+          <div class="p-5 space-y-3" id="section-network">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+      </div>
+
+      <!-- Privacy / Hosting Note -->
+      <p class="text-center text-xs text-zinc-500 pt-2">
+        Runs locally in your browser. Data is only sent if you configure
+        <code class="text-zinc-400">WEBHOOK_URL</code> or pass
+        <code class="text-zinc-400">?webhook=...</code>.
+      </p>
+    </main>
+
+    <!-- Toast Notification (Replaces alert) -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-3 transition-all duration-300"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-4 h-4 text-emerald-400 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <script>
+      // =========================================================================
+      // WEBHOOK CONFIGURATION
+      // Paste your Webhook.site, Discord Webhook, or Pipedream URL below.
+      // Tip: You can also override this via URL query param: ?webhook=https://...
+      // =========================================================================
+      const WEBHOOK_URL =
+        "https://webhook.site/412eb550-c1a4-49c9-b0f6-9d9a46263e8f";
+
+      /**
+       * Stores the latest collected device details for copying and webhook reporting.
+       */
+      let currentReport = {};
+      let isSendingWebhook = false;
+
+      /**
+       * Resolves the active webhook URL (query param `?webhook=...` overrides WEBHOOK_URL).
+       * @returns {string|null} Valid HTTP(S) URL or null if not configured.
+       */
+      function getActiveWebhookUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const queryUrl = params.get("webhook");
+        const candidate = (queryUrl || WEBHOOK_URL || "").trim();
+
+        if (!candidate || candidate === "YOUR_WEBHOOK_URL_HERE") {
+          return null;
+        }
+        if (!/^https?:\/\//i.test(candidate)) {
+          return null;
+        }
+        return candidate;
+      }
+
+      /**
+       * Updates the Webhook Status banner UI.
+       * @param {'idle'|'sending'|'sent'|'error'} state
+       * @param {string} message
+       */
+      function setWebhookStatus(state, message) {
+        const dot = document.getElementById("webhook-dot");
+        const text = document.getElementById("webhook-status-text");
+        const resendBtn = document.getElementById("resend-btn");
+
+        text.textContent = message;
+        dot.className = "w-2.5 h-2.5 rounded-full shrink-0";
+
+        if (state === "idle") {
+          dot.classList.add("bg-zinc-500");
+          resendBtn.disabled = true;
+        } else if (state === "sending") {
+          dot.classList.add("bg-amber-400", "animate-pulse");
+          resendBtn.disabled = true;
+        } else if (state === "sent") {
+          dot.classList.add("bg-emerald-400");
+          resendBtn.disabled = false;
+        } else if (state === "error") {
+          dot.classList.add("bg-rose-500");
+          resendBtn.disabled = false;
+        }
+      }
+
+      /**
+       * Displays a non-blocking toast message at the bottom of the screen.
+       * @param {string} message - Text to display in the toast.
+       */
+      let toastTimeout;
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        const toastMsg = document.getElementById("toast-message");
+        toastMsg.textContent = message;
+
+        toast.classList.remove(
+          "opacity-0",
+          "translate-y-3",
+          "pointer-events-none",
+        );
+        toast.classList.add("opacity-100", "translate-y-0");
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add(
+            "opacity-0",
+            "translate-y-3",
+            "pointer-events-none",
+          );
+          toast.classList.remove("opacity-100", "translate-y-0");
+        }, 2500);
+      }
+
+      /**
+       * Escapes HTML special characters to prevent injection when rendering dynamic strings.
+       * @param {string} str
+       * @returns {string}
+       */
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      /**
+       * Renders a single key-value row inside a card.
+       * @param {string} label - The metric label.
+       * @param {string} value - The metric value.
+       * @param {Object} options - Optional styling flags (fullWidth, badgeColor, mono).
+       * @returns {string} HTML string.
+       */
+      function createDetailRow(label, value, options = {}) {
+        const safeLabel = escapeHTML(label);
+        const safeValue = escapeHTML(value);
+        const fullWidthClass = options.fullWidth ? "sm:col-span-2" : "";
+        const valueFontClass = options.mono
+          ? "font-mono text-xs break-all leading-relaxed"
+          : "text-sm font-semibold";
+
+        let valueHTML = `<div class="${valueFontClass} text-zinc-100 mt-0.5">${safeValue}</div>`;
+        if (options.badgeColor) {
+          valueHTML = `
+                    <div class="mt-1">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${options.badgeColor}">
+                            ${safeValue}
+                        </span>
+                    </div>
+                `;
+        }
+
+        return `
+                <div class="bg-zinc-950/60 rounded-xl p-3 border border-zinc-800/70 ${fullWidthClass}">
+                    <div class="text-xs font-medium text-zinc-400">${safeLabel}</div>
+                    ${valueHTML}
+                </div>
+            `;
+      }
+
+      /**
+       * Parses a friendly OS name from navigator.userAgentData or navigator.userAgent.
+       * @returns {string}
+       */
+      function detectOS() {
+        const ua = navigator.userAgent || "";
+        const platform =
+          (navigator.userAgentData && navigator.userAgentData.platform) ||
+          navigator.platform ||
+          "";
+
+        if (/android/i.test(ua)) return "Android";
+        if (
+          /iPad|iPhone|iPod/.test(ua) ||
+          (platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        )
+          return "iOS / iPadOS";
+        if (/Win/i.test(platform) || /Windows/i.test(ua)) return "Windows";
+        if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) return "macOS";
+        if (/Linux/i.test(platform) || /Linux/i.test(ua)) return "Linux";
+        return platform || "Unknown OS";
+      }
+
+      /**
+       * Parses a friendly Browser name from navigator.userAgent.
+       * @returns {string}
+       */
+      function detectBrowser() {
+        const ua = navigator.userAgent || "";
+        if (/Edg\//i.test(ua)) return "Microsoft Edge";
+        if (/OPR\//i.test(ua) || /Opera/i.test(ua)) return "Opera";
+        if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+        if (/Firefox\//i.test(ua) || /FxiOS/i.test(ua))
+          return "Mozilla Firefox";
+        if (/Chrome\//i.test(ua) || /CriOS/i.test(ua)) return "Google Chrome";
+        if (/Safari\//i.test(ua)) return "Apple Safari";
+        return "Unknown Browser";
+      }
+
+      /**
+       * Retrieves GPU Vendor and Renderer using WebGL.
+       * @returns {{ vendor: string, renderer: string }}
+       */
+      function getGPUInfo() {
+        try {
+          const canvas = document.createElement("canvas");
+          const gl =
+            canvas.getContext("webgl") ||
+            canvas.getContext("experimental-webgl");
+          if (!gl) {
+            return {
+              vendor: "WebGL Not Supported",
+              renderer: "WebGL Not Supported",
+            };
+          }
+          const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+          if (debugInfo) {
+            const vendor =
+              gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) || "Unknown";
+            const renderer =
+              gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || "Unknown";
+            return { vendor, renderer };
+          }
+          return {
+            vendor: gl.getParameter(gl.VENDOR) || "Masked by Browser",
+            renderer: gl.getParameter(gl.RENDERER) || "Masked by Browser",
+          };
+        } catch (err) {
+          return { vendor: "Unavailable", renderer: "Unavailable" };
+        }
+      }
+
+      /**
+       * Formats screen orientation string into a readable label.
+       * @returns {string}
+       */
+      function getOrientation() {
+        if (screen.orientation && screen.orientation.type) {
+          return screen.orientation.type
+            .replace(/-/g, " ")
+            .replace(/\b\w/g, (c) => c.toUpperCase());
+        }
+        return window.innerWidth > window.innerHeight
+          ? "Landscape"
+          : "Portrait";
+      }
+
+      /**
+       * Collects and renders all device details across all 5 categories.
+       */
+      async function collectAndRenderDetails() {
+        const osName = detectOS();
+        const browserName = detectBrowser();
+        const platform =
+          (navigator.userAgentData && navigator.userAgentData.platform) ||
+          navigator.platform ||
+          "Unavailable";
+        const language = navigator.language || "Unavailable";
+        const timezone =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || "Unavailable";
+        const isOnline = navigator.onLine;
+        const cookiesEnabled = navigator.cookieEnabled
+          ? "Yes (Enabled)"
+          : "No (Disabled)";
+        const userAgent = navigator.userAgent || "Unavailable";
+
+        // 1. System & Browser
+        const systemData = {
+          OS: osName,
+          Platform: platform,
+          Browser: browserName,
+          Language: language,
+          Timezone: timezone,
+          "Online Status": isOnline ? "Online" : "Offline",
+          "Cookies Enabled": cookiesEnabled,
+          "User Agent": userAgent,
+        };
+
+        document.getElementById("section-system").innerHTML = [
+          createDetailRow("OS", systemData["OS"]),
+          createDetailRow("Platform", systemData["Platform"]),
+          createDetailRow("Browser", systemData["Browser"]),
+          createDetailRow("Language", systemData["Language"]),
+          createDetailRow("Timezone", systemData["Timezone"]),
+          createDetailRow("Online Status", systemData["Online Status"], {
+            badgeColor: isOnline
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
+              : "bg-rose-500/15 text-rose-300 border border-rose-500/25",
+          }),
+          createDetailRow("Cookies Enabled", systemData["Cookies Enabled"], {
+            badgeColor: navigator.cookieEnabled
+              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
+              : "bg-rose-500/15 text-rose-300 border border-rose-500/25",
+          }),
+          createDetailRow("User Agent", systemData["User Agent"], {
+            fullWidth: true,
+            mono: true,
+          }),
+        ].join("");
+
+        // 2. Hardware
+        const cpuCores = navigator.hardwareConcurrency
+          ? `${navigator.hardwareConcurrency} Logical Cores`
+          : "Not Supported";
+        const deviceMemory = navigator.deviceMemory
+          ? `~${navigator.deviceMemory} GB`
+          : "Not Supported";
+        const maxTouchPoints =
+          typeof navigator.maxTouchPoints === "number"
+            ? navigator.maxTouchPoints
+            : 0;
+        const touchInfo =
+          maxTouchPoints > 0
+            ? `${maxTouchPoints} Max Touch Points`
+            : "No Touch Support (0)";
+        const gpu = getGPUInfo();
+
+        const hardwareData = {
+          "CPU Cores": cpuCores,
+          "Approximate RAM": deviceMemory,
+          "Touch Points": touchInfo,
+          "GPU Vendor": gpu.vendor,
+          "GPU Renderer": gpu.renderer,
+        };
+
+        document.getElementById("section-hardware").innerHTML = [
+          createDetailRow("CPU Cores", hardwareData["CPU Cores"]),
+          createDetailRow("Approximate RAM", hardwareData["Approximate RAM"]),
+          createDetailRow("Touch Points", hardwareData["Touch Points"]),
+          createDetailRow("GPU Vendor", hardwareData["GPU Vendor"]),
+          createDetailRow("GPU Renderer", hardwareData["GPU Renderer"]),
+        ].join("");
+
+        // 3. Display
+        const screenRes = `${window.screen.width} × ${window.screen.height} px`;
+        const viewportSize = `${window.innerWidth} × ${window.innerHeight} px`;
+        const dpr = window.devicePixelRatio
+          ? `${Number(window.devicePixelRatio.toFixed(2))}x`
+          : "1x";
+        const colorDepth = window.screen.colorDepth
+          ? `${window.screen.colorDepth}-bit`
+          : "Unavailable";
+        const orientation = getOrientation();
+
+        const displayData = {
+          "Screen Resolution": screenRes,
+          "Viewport Size": viewportSize,
+          "Device Pixel Ratio": dpr,
+          "Color Depth": colorDepth,
+          Orientation: orientation,
+        };
+
+        document.getElementById("section-display").innerHTML = [
+          createDetailRow(
+            "Screen Resolution",
+            displayData["Screen Resolution"],
+          ),
+          createDetailRow("Viewport Size", displayData["Viewport Size"]),
+          createDetailRow(
+            "Device Pixel Ratio",
+            displayData["Device Pixel Ratio"],
+          ),
+          createDetailRow("Color Depth", displayData["Color Depth"]),
+          createDetailRow("Orientation", displayData["Orientation"]),
+        ].join("");
+
+        // Update Top Summary Banner
+        document.getElementById("summary-device").textContent =
+          `${osName} • ${browserName}`;
+        document.getElementById("summary-sub").textContent =
+          `${screenRes} Screen • ${orientation}`;
+        document.getElementById("quick-cores").textContent =
+          navigator.hardwareConcurrency || "N/A";
+        document.getElementById("quick-ram").textContent =
+          navigator.deviceMemory ? `${navigator.deviceMemory}GB` : "N/A";
+        document.getElementById("quick-dpr").textContent = dpr;
+
+        // 4. Battery (Async with graceful fallback, e.g. iOS Safari)
+        let batteryData = {
+          "Battery Level": "Not Supported by Browser",
+          "Charging Status": "Unavailable",
+        };
+
+        const batteryContainer = document.getElementById("section-battery");
+        if (
+          "getBattery" in navigator &&
+          typeof navigator.getBattery === "function"
+        ) {
+          try {
+            const battery = await navigator.getBattery();
+            const levelPct = Math.round(battery.level * 100);
+            const chargingText = battery.charging
+              ? "Charging ⚡"
+              : "Not Charging (On Battery)";
+
+            batteryData = {
+              "Battery Level": `${levelPct}%`,
+              "Charging Status": chargingText,
+            };
+
+            const barColor =
+              levelPct > 50
+                ? "bg-emerald-500"
+                : levelPct > 20
+                  ? "bg-amber-500"
+                  : "bg-rose-500";
+            batteryContainer.innerHTML = `
+                        <div class="bg-zinc-950/60 rounded-xl p-3 border border-zinc-800/70">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-zinc-400">Battery Level</span>
+                                <span class="text-sm font-bold text-zinc-100">${levelPct}%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+                                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${levelPct}%"></div>
+                            </div>
+                        </div>
+                        ${createDetailRow("Charging Status", chargingText, {
+                          badgeColor: battery.charging
+                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
+                            : "bg-zinc-800 text-zinc-300 border border-zinc-700",
+                        })}
+                    `;
+          } catch (err) {
+            batteryContainer.innerHTML = [
+              createDetailRow(
+                "Battery Level",
+                "Unavailable (Blocked or Unsupported)",
+              ),
+              createDetailRow("Charging Status", "Unavailable"),
+            ].join("");
+          }
+        } else {
+          batteryContainer.innerHTML = [
+            createDetailRow("Battery Level", "Not Supported (e.g. iOS Safari)"),
+            createDetailRow("Charging Status", "Unavailable"),
+          ].join("");
+        }
+
+        // 5. Network (with graceful fallback)
+        const connection =
+          navigator.connection ||
+          navigator.mozConnection ||
+          navigator.webkitConnection;
+        const connType = connection
+          ? connection.effectiveType
+            ? connection.effectiveType.toUpperCase()
+            : connection.type || "Unknown"
+          : "Not Supported";
+        const downlink =
+          connection && typeof connection.downlink === "number"
+            ? `${connection.downlink} Mbps`
+            : "Not Supported";
+        const rtt =
+          connection && typeof connection.rtt === "number"
+            ? `${connection.rtt} ms`
+            : "Not Supported";
+        const saveData =
+          connection && typeof connection.saveData === "boolean"
+            ? connection.saveData
+              ? "Enabled"
+              : "Disabled"
+            : "Not Supported";
+
+        const networkData = {
+          "Connection Type": connType,
+          "Downlink Speed": downlink,
+          "Round-Trip Time (RTT)": rtt,
+          "Save-Data Mode": saveData,
+        };
+
+        document.getElementById("section-network").innerHTML = [
+          createDetailRow("Connection Type", networkData["Connection Type"]),
+          createDetailRow("Downlink Speed", networkData["Downlink Speed"]),
+          createDetailRow(
+            "Round-Trip Time (RTT)",
+            networkData["Round-Trip Time (RTT)"],
+          ),
+          createDetailRow("Save-Data Mode", networkData["Save-Data Mode"], {
+            badgeColor:
+              connection && connection.saveData
+                ? "bg-amber-500/15 text-amber-300 border border-amber-500/25"
+                : "bg-zinc-800 text-zinc-300 border border-zinc-700",
+          }),
+        ].join("");
+
+        // Save structured report
+        currentReport = {
+          timestamp: new Date().toISOString(),
+          pageUrl: window.location.href,
+          "System & Browser": systemData,
+          Hardware: hardwareData,
+          Display: displayData,
+          Battery: batteryData,
+          Network: networkData,
+        };
+
+        // Update timestamp
+        const now = new Date();
+        document.getElementById("last-updated").textContent =
+          `Updated at ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      }
+
+      /**
+       * Builds a Discord Embed payload from currentReport.
+       * @returns {Object}
+       */
+      function buildDiscordPayload() {
+        const sys = currentReport["System & Browser"] || {};
+        const hw = currentReport["Hardware"] || {};
+        const disp = currentReport["Display"] || {};
+        const bat = currentReport["Battery"] || {};
+        const net = currentReport["Network"] || {};
+
+        const formatBlock = (obj) =>
+          Object.entries(obj)
+            .filter(([k]) => k !== "User Agent")
+            .map(([k, v]) => `**${k}:** ${v}`)
+            .join("\n")
+            .slice(0, 1020);
+
+        return {
+          username: "Device Inspector",
+          embeds: [
+            {
+              title: `📱 ${sys["OS"] || "Device"} • ${sys["Browser"] || "Browser"}`,
+              color: 6366961, // Indigo
+              fields: [
+                {
+                  name: "System & Browser",
+                  value: formatBlock(sys) || "N/A",
+                  inline: false,
+                },
+                {
+                  name: "Hardware",
+                  value: formatBlock(hw) || "N/A",
+                  inline: true,
+                },
+                {
+                  name: "Display",
+                  value: formatBlock(disp) || "N/A",
+                  inline: true,
+                },
+                {
+                  name: "Battery",
+                  value: formatBlock(bat) || "N/A",
+                  inline: true,
+                },
+                {
+                  name: "Network",
+                  value: formatBlock(net) || "N/A",
+                  inline: true,
+                },
+                {
+                  name: "User Agent",
+                  value: `\`${(sys["User Agent"] || "N/A").slice(0, 1000)}\``,
+                  inline: false,
+                },
+              ],
+              timestamp: currentReport.timestamp,
+            },
+          ],
+        };
+      }
+
+      /**
+       * Sends the collected device report to the configured Webhook URL.
+       */
+      async function sendToWebhook() {
+        const url = getActiveWebhookUrl();
+        if (!url) {
+          setWebhookStatus(
+            "idle",
+            "Not configured — edit WEBHOOK_URL in HTML or use ?webhook=...",
+          );
+          return;
+        }
+        if (isSendingWebhook) return;
+
+        isSendingWebhook = true;
+        setWebhookStatus("sending", "Sending device report...");
+
+        const isDiscord = /discord(?:app)?\.com\/api\/webhooks/i.test(url);
+
+        try {
+          if (isDiscord) {
+            // Discord webhooks require application/json
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(buildDiscordPayload()),
+            });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+          } else {
+            // Generic webhooks (Webhook.site, Pipedream, etc.)
+            // Use text/plain to avoid CORS preflight failures on static hosts like GitHub Pages
+            const bodyString = JSON.stringify(currentReport, null, 2);
+            try {
+              const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=UTF-8" },
+                body: bodyString,
+              });
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+              }
+            } catch (corsErr) {
+              // Clean fallback: no-cors opaque POST so the webhook still receives the data
+              await fetch(url, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=UTF-8" },
+                body: bodyString,
+              });
+            }
+          }
+
+          const timeStr = new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+          setWebhookStatus("sent", `Sent to webhook at ${timeStr}`);
+        } catch (err) {
+          setWebhookStatus(
+            "error",
+            `Failed to send (${err.message || "Network error"})`,
+          );
+        } finally {
+          isSendingWebhook = false;
+        }
+      }
+
+      /**
+       * Formats the collected device details into a clean plain-text report and copies it to clipboard.
+       */
+      function copyAllDetails() {
+        const lines = ["=== PHONE & DEVICE DETAILS ===", ""];
+        const sections = [
+          "System & Browser",
+          "Hardware",
+          "Display",
+          "Battery",
+          "Network",
+        ];
+
+        for (const section of sections) {
+          const fields = currentReport[section];
+          if (!fields) continue;
+          lines.push(`[${section}]`);
+          for (const [key, value] of Object.entries(fields)) {
+            lines.push(`${key}: ${value}`);
+          }
+          lines.push("");
+        }
+        const reportText = lines.join("\n").trim();
+
+        try {
+          const textarea = document.createElement("textarea");
+          textarea.value = reportText;
+          textarea.setAttribute("readonly", "");
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, reportText.length);
+          const successful = document.execCommand("copy");
+          document.body.removeChild(textarea);
+
+          if (successful) {
+            showToast("All device details copied!");
+          } else {
+            showToast("Could not copy automatically.");
+          }
+        } catch (err) {
+          showToast("Copy failed. Please try again.");
+        }
+      }
+
+      // Event Listeners
+      document
+        .getElementById("copy-btn")
+        .addEventListener("click", copyAllDetails);
+
+      document
+        .getElementById("refresh-btn")
+        .addEventListener("click", async () => {
+          const icon = document.getElementById("refresh-icon");
+          icon.classList.add("rotate-180");
+          setTimeout(() => icon.classList.remove("rotate-180"), 500);
+          await collectAndRenderDetails();
+          showToast("Device details refreshed");
+        });
+
+      document
+        .getElementById("resend-btn")
+        .addEventListener("click", async () => {
+          await collectAndRenderDetails();
+          await sendToWebhook();
+          showToast("Resent report to webhook");
+        });
+
+      // Live updates on resize, orientation change, or network status change
+      window.addEventListener("resize", collectAndRenderDetails);
+      window.addEventListener("orientationchange", collectAndRenderDetails);
+      window.addEventListener("online", collectAndRenderDetails);
+      window.addEventListener("offline", collectAndRenderDetails);
+
+      // Initial run on load: collect details, then auto-send to webhook if configured
+      window.addEventListener("DOMContentLoaded", async () => {
+        await collectAndRenderDetails();
+        await sendToWebhook();
+      });
+    </script>
+  </body>
+</html>
