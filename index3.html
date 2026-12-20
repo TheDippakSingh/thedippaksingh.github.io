@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Messaging App Permission Checker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body
+    class="bg-zinc-950 text-zinc-100 font-sans antialiased min-h-screen pb-14 selection:bg-indigo-500/30 selection:text-indigo-200"
+  >
+    <!-- Sticky Header -->
+    <header
+      class="sticky top-0 z-20 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80"
+    >
+      <div
+        class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0"
+          >
+            <!-- Chat Shield Icon -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+              />
+              <path d="m9 10 2 2 4-4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1
+              class="text-base sm:text-lg font-bold tracking-tight text-zinc-100 leading-tight truncate"
+            >
+              Messaging Permissions
+            </h1>
+            <p
+              class="text-xs text-zinc-400 font-medium truncate"
+              id="last-checked"
+            >
+              Initializing checks...
+            </p>
+          </div>
+        </div>
+
+        <!-- Check All Button -->
+        <button
+          id="check-all-btn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-500 active:scale-95 transition-all shadow-sm shadow-indigo-950/50 shrink-0"
+        >
+          <svg
+            id="check-all-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-4 h-4 transition-transform duration-500"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Check All</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+      <!-- Readiness Summary Bar -->
+      <section
+        class="bg-gradient-to-br from-indigo-600/15 via-zinc-900 to-emerald-600/10 border border-zinc-800/90 rounded-2xl p-5 shadow-lg shadow-black/20"
+      >
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3"
+        >
+          <div>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 mb-1.5"
+            >
+              App Readiness
+            </span>
+            <h2
+              id="readiness-title"
+              class="text-lg sm:text-xl font-bold text-white tracking-tight"
+            >
+              0 of 5 Core Permissions Granted
+            </h2>
+            <p
+              id="readiness-subtitle"
+              class="text-xs sm:text-sm text-zinc-400 mt-0.5"
+            >
+              Test each permission below to verify browser support and prompt
+              behavior.
+            </p>
+          </div>
+          <div
+            class="flex items-center gap-2 self-start sm:self-center shrink-0"
+          >
+            <span id="readiness-pct" class="text-2xl font-bold text-indigo-400"
+              >0%</span
+            >
+          </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-zinc-800/90 rounded-full overflow-hidden">
+          <div
+            id="readiness-bar"
+            class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-500"
+            style="width: 0%"
+          ></div>
+        </div>
+      </section>
+
+      <!-- Secure Context Warning (shown only if not HTTPS / localhost) -->
+      <div
+        id="secure-warning"
+        class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
+          />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <div>
+          <strong class="font-semibold text-amber-100"
+            >Insecure Context Detected:</strong
+          >
+          Most messaging permissions (Camera, Mic, Geolocation, Clipboard)
+          require <strong>HTTPS</strong> or <strong>localhost</strong> to work.
+        </div>
+      </div>
+
+      <!-- Permissions List -->
+      <section
+        class="space-y-3"
+        id="permissions-list"
+        aria-label="Messaging App Permissions"
+      >
+        <!-- Populated dynamically via JS -->
+      </section>
+
+      <!-- Collapsible JSON Report -->
+      <section
+        class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 overflow-hidden"
+      >
+        <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+          <button
+            id="toggle-json-btn"
+            type="button"
+            aria-expanded="false"
+            class="flex items-center gap-2.5 text-left flex-1 min-w-0 group focus:outline-none"
+          >
+            <svg
+              id="json-chevron"
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4 text-zinc-400 group-hover:text-zinc-200 transition-transform duration-200 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+            <div class="min-w-0">
+              <h3
+                class="text-sm font-semibold text-zinc-100 group-hover:text-white transition-colors"
+              >
+                JSON Report
+              </h3>
+              <p class="text-xs text-zinc-400 truncate">
+                Inspect or copy the permission state payload for your backend
+              </p>
+            </div>
+          </button>
+          <button
+            id="copy-json-btn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-200 bg-zinc-800 border border-zinc-700/80 rounded-xl hover:bg-zinc-700 active:scale-95 transition-all shrink-0"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-3.5 h-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path
+                d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+              />
+            </svg>
+            <span>Copy JSON</span>
+          </button>
+        </div>
+        <div
+          id="json-panel"
+          class="hidden border-t border-zinc-800/80 bg-zinc-950/70 p-4"
+        >
+          <pre
+            id="json-output"
+            class="text-xs font-mono text-indigo-200 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"
+          ></pre>
+        </div>
+      </section>
+
+      <!-- Footer Note -->
+      <p class="text-center text-xs text-zinc-500 pt-1">
+        Media streams are immediately stopped after testing so camera &amp; mic
+        indicator lights turn off.
+      </p>
+    </main>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-sm font-medium shadow-xl opacity-0 pointer-events-none translate-y-3 transition-all duration-300 max-w-[90vw]"
+    >
+      <span
+        id="toast-dot"
+        class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"
+      ></span>
+      <span id="toast-message" class="truncate">Done</span>
+    </div>
+
+    <script>
+      /**
+       * Core messaging permissions configuration.
+       * Each item defines its Permissions API name, UI metadata, icon SVG, and quirk notes.
+       */
+      const PERMISSIONS_CONFIG = [
+        {
+          id: "microphone",
+          queryName: "microphone",
+          title: "Microphone",
+          purpose: "Voice Notes & Audio Calls",
+          quirk:
+            "Firefox & Safari may not support Permissions API query for mic; click Test to check live.",
+          icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`,
+          iconBg: "bg-sky-500/15 border-sky-500/25 text-sky-400",
+        },
+        {
+          id: "camera",
+          queryName: "camera",
+          title: "Camera",
+          purpose: "Video Calls & Photo Sharing",
+          quirk:
+            "Firefox & Safari may not support Permissions API query for camera; click Test to check live.",
+          icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+          iconBg: "bg-violet-500/15 border-violet-500/25 text-violet-400",
+        },
+        {
+          id: "notifications",
+          queryName: "notifications",
+          title: "Notifications",
+          purpose: "New Message Alerts",
+          quirk:
+            "Falls back to Notification.permission if Permissions API query is unavailable.",
+          icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+          iconBg: "bg-amber-500/15 border-amber-500/25 text-amber-400",
+        },
+        {
+          id: "geolocation",
+          queryName: "geolocation",
+          title: "Geolocation",
+          purpose: "Share Live Location",
+          quirk:
+            "Requires HTTPS or localhost. OS-level location services must also be enabled.",
+          icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+          iconBg: "bg-emerald-500/15 border-emerald-500/25 text-emerald-400",
+        },
+        {
+          id: "clipboard-read",
+          queryName: "clipboard-read",
+          title: "Clipboard Read",
+          purpose: "Quick Paste Media & Text",
+          quirk:
+            "Safari & Firefox do not support querying clipboard-read; clicking Test triggers a native paste check.",
+          icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`,
+          iconBg: "bg-cyan-500/15 border-cyan-500/25 text-cyan-400",
+        },
+      ];
+
+      /**
+       * Application state holding live permission statuses, notes, and active PermissionStatus listeners.
+       */
+      const permissionStates = {};
+      const permissionListeners = {};
+
+      /**
+       * Displays a non-blocking toast message.
+       * @param {string} message
+       * @param {'success'|'warn'|'error'|'info'} type
+       */
+      let toastTimer;
+      function showToast(message, type = "info") {
+        const toast = document.getElementById("toast");
+        const msgEl = document.getElementById("toast-message");
+        const dotEl = document.getElementById("toast-dot");
+
+        msgEl.textContent = message;
+        dotEl.className =
+          "w-2 h-2 rounded-full shrink-0 " +
+          (type === "success"
+            ? "bg-emerald-400"
+            : type === "warn"
+              ? "bg-amber-400"
+              : type === "error"
+                ? "bg-rose-500"
+                : "bg-indigo-400");
+
+        toast.classList.remove(
+          "opacity-0",
+          "translate-y-3",
+          "pointer-events-none",
+        );
+        toast.classList.add("opacity-100", "translate-y-0");
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add(
+            "opacity-0",
+            "translate-y-3",
+            "pointer-events-none",
+          );
+          toast.classList.remove("opacity-100", "translate-y-0");
+        }, 2800);
+      }
+
+      /**
+       * Returns badge styling and label for a permission state.
+       * @param {'granted'|'prompt'|'denied'|'unsupported'} state
+       */
+      function getBadgeConfig(state) {
+        switch (state) {
+          case "granted":
+            return {
+              label: "Granted",
+              classes:
+                "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+              dot: "bg-emerald-400",
+            };
+          case "prompt":
+            return {
+              label: "Prompt",
+              classes: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+              dot: "bg-amber-400",
+            };
+          case "denied":
+            return {
+              label: "Denied",
+              classes: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+              dot: "bg-rose-500",
+            };
+          default:
+            return {
+              label: "Unsupported",
+              classes: "bg-zinc-800 text-zinc-400 border-zinc-700",
+              dot: "bg-zinc-500",
+            };
+        }
+      }
+
+      /**
+       * Queries a single permission using navigator.permissions.query() with fallbacks and live onchange listener.
+       * @param {Object} item - Permission config item
+       */
+      async function queryPermission(item) {
+        let state = "unsupported";
+        let source = "none";
+        let note = "";
+
+        // 1. Try standard Permissions API
+        if (
+          navigator.permissions &&
+          typeof navigator.permissions.query === "function"
+        ) {
+          try {
+            const status = await navigator.permissions.query({
+              name: item.queryName,
+            });
+            state = status.state; // 'granted' | 'prompt' | 'denied'
+            source = "permissions.query";
+
+            // Attach live onchange listener once per permission
+            if (!permissionListeners[item.id]) {
+              status.onchange = () => {
+                permissionStates[item.id] = {
+                  ...permissionStates[item.id],
+                  state: status.state,
+                  updatedAt: new Date().toISOString(),
+                };
+                renderUI();
+                showToast(
+                  `${item.title} changed to ${status.state}`,
+                  status.state === "granted" ? "success" : "info",
+                );
+              };
+              permissionListeners[item.id] = status;
+            }
+          } catch (err) {
+            // Permissions API threw (common in Firefox/Safari for camera, mic, clipboard-read)
+            note = item.quirk;
+          }
+        }
+
+        // 2. Graceful Fallbacks when Permissions API fails or is unavailable
+        if (source === "none") {
+          if (item.id === "notifications" && "Notification" in window) {
+            const notifPerm = Notification.permission;
+            state = notifPerm === "default" ? "prompt" : notifPerm;
+            source = "Notification.permission";
+            note = "Checked via Notification.permission fallback.";
+          } else if (item.id === "microphone" || item.id === "camera") {
+            if (
+              navigator.mediaDevices &&
+              typeof navigator.mediaDevices.getUserMedia === "function"
+            ) {
+              state = "prompt";
+              source = "api-available-fallback";
+              note = item.quirk;
+            } else {
+              state = "unsupported";
+              note =
+                "MediaDevices API not available in this browser or context.";
+            }
+          } else if (item.id === "geolocation") {
+            if ("geolocation" in navigator) {
+              state = "prompt";
+              source = "api-available-fallback";
+            } else {
+              state = "unsupported";
+              note = "Geolocation API not supported.";
+            }
+          } else if (item.id === "clipboard-read") {
+            if (
+              navigator.clipboard &&
+              typeof navigator.clipboard.readText === "function"
+            ) {
+              state = "prompt";
+              source = "api-available-fallback";
+              note = item.quirk;
+            } else {
+              state = "unsupported";
+              note = "Async Clipboard Read API not supported in this browser.";
+            }
+          }
+        }
+
+        permissionStates[item.id] = {
+          state,
+          source,
+          note,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+
+      /**
+       * Requests / tests a specific permission by invoking its actual Web API.
+       * Immediately stops media tracks for camera/microphone so indicator lights turn off.
+       * @param {string} id
+       */
+      async function requestPermission(id) {
+        const item = PERMISSIONS_CONFIG.find((p) => p.id === id);
+        if (!item) return;
+
+        const btn = document.getElementById(`btn-${id}`);
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Testing...";
+        }
+
+        try {
+          if (id === "microphone") {
+            if (
+              !navigator.mediaDevices ||
+              !navigator.mediaDevices.getUserMedia
+            ) {
+              throw new Error("getUserMedia not supported");
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: true,
+            });
+            // Immediately stop all tracks so mic indicator turns off
+            stream.getTracks().forEach((track) => track.stop());
+            updateStateAfterTest(
+              id,
+              "granted",
+              "Microphone access verified (track stopped).",
+            );
+            showToast("Microphone granted & released", "success");
+          } else if (id === "camera") {
+            if (
+              !navigator.mediaDevices ||
+              !navigator.mediaDevices.getUserMedia
+            ) {
+              throw new Error("getUserMedia not supported");
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+            });
+            // Immediately stop all tracks so camera light turns off
+            stream.getTracks().forEach((track) => track.stop());
+            updateStateAfterTest(
+              id,
+              "granted",
+              "Camera access verified (track stopped).",
+            );
+            showToast("Camera granted & released", "success");
+          } else if (id === "notifications") {
+            if (!("Notification" in window)) {
+              throw new Error("Notifications API not supported");
+            }
+            const result = await Notification.requestPermission();
+            const normalized = result === "default" ? "prompt" : result;
+            updateStateAfterTest(
+              id,
+              normalized,
+              `Notification.requestPermission() returned "${result}".`,
+            );
+            showToast(
+              `Notifications: ${normalized}`,
+              normalized === "granted" ? "success" : "warn",
+            );
+          } else if (id === "geolocation") {
+            if (!("geolocation" in navigator)) {
+              throw new Error("Geolocation API not supported");
+            }
+            await new Promise((resolve, reject) => {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  const acc = Math.round(pos.coords.accuracy);
+                  updateStateAfterTest(
+                    id,
+                    "granted",
+                    `Location verified (±${acc}m accuracy).`,
+                  );
+                  showToast("Geolocation granted", "success");
+                  resolve();
+                },
+                (err) => reject(err),
+                { timeout: 10000, maximumAge: 60000 },
+              );
+            });
+          } else if (id === "clipboard-read") {
+            if (
+              !navigator.clipboard ||
+              typeof navigator.clipboard.readText !== "function"
+            ) {
+              throw new Error("Clipboard readText not supported");
+            }
+            const text = await navigator.clipboard.readText();
+            const previewLen = text ? text.length : 0;
+            updateStateAfterTest(
+              id,
+              "granted",
+              `Clipboard read verified (${previewLen} chars in clipboard).`,
+            );
+            showToast("Clipboard read granted", "success");
+          }
+        } catch (err) {
+          const errName = err && err.name ? err.name : "";
+          const errCode = err && typeof err.code === "number" ? err.code : null;
+
+          // Detect explicit user denial vs. unsupported/hardware error
+          if (
+            errName === "NotAllowedError" ||
+            errName === "PermissionDeniedError" ||
+            errCode === 1
+          ) {
+            updateStateAfterTest(
+              id,
+              "denied",
+              "Permission denied by user or browser policy.",
+            );
+            showToast(`${item.title} denied`, "error");
+          } else if (errName === "NotFoundError") {
+            updateStateAfterTest(
+              id,
+              "unsupported",
+              "No hardware device found for this permission.",
+            );
+            showToast(`No ${item.title.toLowerCase()} hardware found`, "warn");
+          } else {
+            const msg = err && err.message ? err.message : "Request failed";
+            updateStateAfterTest(
+              id,
+              permissionStates[id]?.state || "unsupported",
+              msg,
+            );
+            showToast(`${item.title}: ${msg}`, "warn");
+          }
+        } finally {
+          renderUI();
+        }
+      }
+
+      /**
+       * Helper to update state after a live API test.
+       */
+      function updateStateAfterTest(id, state, note) {
+        permissionStates[id] = {
+          ...(permissionStates[id] || {}),
+          state,
+          note,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+
+      /**
+       * Checks all 5 permissions and updates the UI.
+       */
+      async function checkAllPermissions() {
+        const icon = document.getElementById("check-all-icon");
+        icon.classList.add("rotate-180");
+        setTimeout(() => icon.classList.remove("rotate-180"), 500);
+
+        await Promise.all(
+          PERMISSIONS_CONFIG.map((item) => queryPermission(item)),
+        );
+
+        const now = new Date();
+        document.getElementById("last-checked").textContent =
+          `Checked at ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+
+        renderUI();
+      }
+
+      /**
+       * Builds the JSON report object for developer inspection or backend logging.
+       */
+      function buildJsonReport() {
+        const permissions = {};
+        let grantedCount = 0;
+
+        for (const item of PERMISSIONS_CONFIG) {
+          const info = permissionStates[item.id] || {
+            state: "unsupported",
+            source: "none",
+          };
+          if (info.state === "granted") grantedCount++;
+          permissions[item.id] = {
+            state: info.state,
+            source: info.source,
+            updatedAt: info.updatedAt || null,
+          };
+        }
+
+        return {
+          app: "Messaging App Permission Checker",
+          timestamp: new Date().toISOString(),
+          secureContext: window.isSecureContext,
+          readiness: {
+            granted: grantedCount,
+            total: PERMISSIONS_CONFIG.length,
+            percentage: Math.round(
+              (grantedCount / PERMISSIONS_CONFIG.length) * 100,
+            ),
+          },
+          permissions,
+        };
+      }
+
+      /**
+       * Renders the permission cards, readiness summary bar, and JSON report preview.
+       */
+      function renderUI() {
+        const listEl = document.getElementById("permissions-list");
+        let grantedCount = 0;
+
+        listEl.innerHTML = PERMISSIONS_CONFIG.map((item) => {
+          const info = permissionStates[item.id] || {
+            state: "unsupported",
+            note: "",
+          };
+          if (info.state === "granted") grantedCount++;
+
+          const badge = getBadgeConfig(info.state);
+          const isUnsupported = info.state === "unsupported";
+
+          return `
+                    <article class="bg-zinc-900/90 rounded-2xl border border-zinc-800/90 p-4 sm:p-5 transition-colors hover:border-zinc-700/80">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <div class="w-10 h-10 rounded-xl border ${item.iconBg} flex items-center justify-center shrink-0 mt-0.5">
+                                    ${item.icon}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="text-sm sm:text-base font-semibold text-zinc-100">${item.title}</h3>
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.classes}">
+                                            <span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>
+                                            ${badge.label}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">${item.purpose}</p>
+                                    ${info.note ? `<p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">${info.note}</p>` : ""}
+                                </div>
+                            </div>
+
+                            <button id="btn-${item.id}" type="button"
+                                onclick="requestPermission('${item.id}')"
+                                ${isUnsupported ? "disabled" : ""}
+                                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-all active:scale-95 shrink-0 self-start sm:self-center
+                                    ${
+                                      isUnsupported
+                                        ? "bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed"
+                                        : "bg-zinc-800 border-zinc-700/80 text-zinc-100 hover:bg-zinc-700 hover:border-zinc-600"
+                                    }">
+                                <span>Request / Test</span>
+                            </button>
+                        </div>
+                    </article>
+                `;
+        }).join("");
+
+        // Update Readiness Summary
+        const total = PERMISSIONS_CONFIG.length;
+        const pct = Math.round((grantedCount / total) * 100);
+        document.getElementById("readiness-title").textContent =
+          `${grantedCount} of ${total} Core Permissions Granted`;
+        document.getElementById("readiness-pct").textContent = `${pct}%`;
+        document.getElementById("readiness-bar").style.width = `${pct}%`;
+
+        const subtitle = document.getElementById("readiness-subtitle");
+        if (grantedCount === total) {
+          subtitle.textContent =
+            "All core messaging permissions are granted and ready.";
+        } else if (grantedCount > 0) {
+          subtitle.textContent =
+            "Some permissions are active. Test remaining items to complete setup.";
+        } else {
+          subtitle.textContent =
+            "Test each permission below to verify browser support and prompt behavior.";
+        }
+
+        // Update JSON Preview
+        const report = buildJsonReport();
+        document.getElementById("json-output").textContent = JSON.stringify(
+          report,
+          null,
+          2,
+        );
+      }
+
+      /**
+       * Copies the JSON report to the clipboard using execCommand for iframe compatibility.
+       */
+      function copyJsonReport() {
+        const jsonText = JSON.stringify(buildJsonReport(), null, 2);
+        try {
+          const textarea = document.createElement("textarea");
+          textarea.value = jsonText;
+          textarea.setAttribute("readonly", "");
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, jsonText.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(textarea);
+
+          if (ok) {
+            showToast("JSON report copied to clipboard", "success");
+          } else {
+            showToast("Could not copy automatically", "warn");
+          }
+        } catch (err) {
+          showToast("Copy failed", "error");
+        }
+      }
+
+      // Event Listeners
+      document
+        .getElementById("check-all-btn")
+        .addEventListener("click", async () => {
+          await checkAllPermissions();
+          showToast("All permissions re-checked", "info");
+        });
+
+      document
+        .getElementById("copy-json-btn")
+        .addEventListener("click", copyJsonReport);
+
+      document
+        .getElementById("toggle-json-btn")
+        .addEventListener("click", () => {
+          const panel = document.getElementById("json-panel");
+          const chevron = document.getElementById("json-chevron");
+          const btn = document.getElementById("toggle-json-btn");
+          const isHidden = panel.classList.contains("hidden");
+
+          panel.classList.toggle("hidden");
+          chevron.classList.toggle("rotate-90", isHidden);
+          btn.setAttribute("aria-expanded", String(isHidden));
+        });
+
+      // Initial Load
+      window.addEventListener("DOMContentLoaded", () => {
+        if (!window.isSecureContext) {
+          document.getElementById("secure-warning").classList.remove("hidden");
+        }
+        checkAllPermissions();
+      });
+    </script>
+  </body>
+</html>
